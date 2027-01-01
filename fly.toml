@@ -1,6 +1,6 @@
 # Fly.io config. `fly launch --copy-config --no-deploy` fills in the app name.
-app = "icloud-mail-mcp"
-primary_region = "ord"
+app = "main25-icloud-mail-mcp"
+primary_region = "iad"
 
 [build]
 

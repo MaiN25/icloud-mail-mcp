@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_CALLBACK, loadConfig } from '../src/config.js';
+import { CLAUDE_CALLBACK, CHATGPT_CALLBACK, loadConfig } from '../src/config.js';
 
 const good = {
   PUBLIC_URL: 'https://mail.example.dev/',
@@ -14,7 +14,7 @@ describe('loadConfig', () => {
     const c = loadConfig(good);
     expect(c.publicUrl).toBe('https://mail.example.dev');
     expect(c.imap).toMatchObject({ host: 'imap.mail.me.com', port: 993, secure: true });
-    expect(c.allowedRedirectUris).toEqual([CLAUDE_CALLBACK]);
+    expect(c.allowedRedirectUris).toEqual([CLAUDE_CALLBACK, CHATGPT_CALLBACK]);
   });
   it('refuses unsafe settings', () => {
     expect(() => loadConfig({ ...good, PUBLIC_URL: 'http://mail.example.dev' })).toThrow(/https/);
@@ -34,7 +34,7 @@ describe('loadConfig', () => {
   });
   it('adds extra redirect URIs for Claude Code', () => {
     const c = loadConfig({ ...good, EXTRA_REDIRECT_URIS: 'http://localhost/callback, http://127.0.0.1/callback' });
-    expect(c.allowedRedirectUris).toHaveLength(3);
+    expect(c.allowedRedirectUris).toHaveLength(4);
   });
   it('reads the rate limit and connection cap, with defaults', () => {
     expect(loadConfig(good)).toMatchObject({ rateLimitPerMinute: 60, imapMaxConnections: 3 });

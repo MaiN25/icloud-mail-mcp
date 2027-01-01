@@ -16,7 +16,7 @@ export interface Config {
   ownerPassword: string;
   /** Secret used to sign OAuth codes and tokens. Changing it signs every client out. */
   tokenSigningKey: string;
-  /** Redirect URIs a client may register. Claude's hosted callback is always allowed. */
+  /** Redirect URIs a client may register. Claude's and ChatGPT's hosted callbacks are always allowed. */
   allowedRedirectUris: string[];
   accessTokenTtlSeconds: number;
   refreshTokenTtlSeconds: number;
@@ -27,6 +27,7 @@ export interface Config {
 }
 
 export const CLAUDE_CALLBACK = 'https://claude.ai/api/mcp/auth_callback';
+export const CHATGPT_CALLBACK = 'https://chatgpt.com/connector_platform_oauth_redirect';
 
 function required(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];
@@ -87,7 +88,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     ownerPassword,
     tokenSigningKey,
-    allowedRedirectUris: [CLAUDE_CALLBACK, ...extra],
+    allowedRedirectUris: [CLAUDE_CALLBACK, CHATGPT_CALLBACK, ...extra],
     accessTokenTtlSeconds: Number(env.ACCESS_TOKEN_TTL_SECONDS ?? 3600),
     refreshTokenTtlSeconds: Number(env.REFRESH_TOKEN_TTL_SECONDS ?? 30 * 24 * 3600),
     rateLimitPerMinute: positiveInt(env, 'MCP_RATE_LIMIT_PER_MINUTE', 60),

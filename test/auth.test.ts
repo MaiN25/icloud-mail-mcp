@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { OAuthClientInformationFull } from '@modelcontextprotocol/sdk/shared/auth.js';
 import { OwnerOAuthProvider, SCOPE } from '../src/auth.js';
-import { CLAUDE_CALLBACK } from '../src/config.js';
+import { CLAUDE_CALLBACK, CHATGPT_CALLBACK } from '../src/config.js';
 import { OWNER_PASSWORD, pkce, startTestServer, type TestServer } from './server.js';
 
 const HOUR = 3600_000;
@@ -34,6 +34,25 @@ async function freshCode(clientId: string, extra: Record<string, string> = {}) {
   const { consent } = await t.authorizeAndConsent(clientId, challenge, OWNER_PASSWORD, extra);
   return { code: codeFrom(consent), verifier, consent };
 }
+
+describe('ChatGPT OAuth compatibility', () => {
+  it('advertises exact RFC 9207 issuer and supports the stable callback', async () => {
+    const as = await (await fetch(`${t.base}/.well-known/oauth-authorization-server`)).json();
+    const prm = await (await fetch(`${t.base}/.well-known/oauth-protected-resource/mcp`)).json();
+    expect(as.authorization_response_iss_parameter_supported).toBe(true);
+    expect(prm.authorization_servers).toEqual([as.issuer]);
+    const { tokens } = await t.signIn({ redirect: CHATGPT_CALLBACK });
+    expect(tokens.access_token).toEqual(expect.any(String));
+    const { body: client } = await t.register(CHATGPT_CALLBACK);
+    const { page } = await t.authorize(client.client_id, pkce().challenge, {
+      redirect_uri: CHATGPT_CALLBACK,
+      code_challenge_method: 'invalid'
+    });
+    const error = new URL(page.headers.get('location')!);
+    expect(error.searchParams.get('error')).toBe('invalid_request');
+    expect(error.searchParams.get('iss')).toBe(as.issuer);
+  });
+});
 
 describe('registration', () => {
   it('refuses unsupported auth methods and bad redirect lists', async () => {
@@ -197,7 +216,7 @@ describe('loopback callbacks from EXTRA_REDIRECT_URIS', () => {
     expect(tokens.access_token).toEqual(expect.any(String));
     const { page } = await t.authorize(client.client_id, pkce().challenge, { redirect_uri: redirect });
     expect(page.headers.get('content-security-policy')).toBe(
-      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'"
+      "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https://claude.ai https://chatgpt.com http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'; base-uri 'none'"
     );
     expect((await t.register('http://localhost:9999/callback')).status).toBe(201);
     expect((await t.register('http://127.0.0.1:1/other')).status).toBe(400);
