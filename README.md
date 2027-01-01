@@ -116,6 +116,20 @@ curl -i -X POST https://<pick-a-name>.fly.dev/mcp  # 401 with a WWW-Authenticate
 4. Choose **Connect**. A page from your server asks for the owner passphrase. Type it and choose **Allow**.
 5. Ask Claude something like "What's the newest mail in my iCloud inbox?" to check it works.
 
+### Deploy from GitHub
+
+`.github/workflows/ci-deploy.yml` runs the tests (with GreenMail), the type check and the build on every push and pull request. On a push to `main`, it deploys to Fly only after the tests pass. Until the Fly token secret exists, it skips the deploy and leaves a notice on the run.
+
+One-time step, from this folder:
+
+```sh
+fly tokens create deploy -x 999999h
+```
+
+Copy the whole output, including the `FlyV1 ` prefix. On GitHub, open **Settings > Secrets and variables > Actions** and add it as a repository secret named `FLY_API_TOKEN`.
+
+The Apple password and the other app secrets stay in Fly (`fly secrets set`), never in GitHub.
+
 ### Signing out, or if something leaks
 
 - **Sign Claude out:** run `fly secrets set TOKEN_SIGNING_KEY="$(openssl rand -base64 48)"`, then connect again.
